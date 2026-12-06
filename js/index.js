@@ -1,4 +1,4 @@
-  function escapeHtml(str){
+function escapeHtml(str){
     return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
   }
   const WORKER_SRC = String.raw`
@@ -790,6 +790,7 @@
     if(errors.length) messages.push(`${errors.length} 個檔案解析失敗：` + errors.slice(0, 5).join('；') + (errors.length > 5 ? ` …等共 ${errors.length} 個` : ''));
     if(dbErrors.length) messages.push(`${dbErrors.length} 個檔案存進資料庫失敗：` + dbErrors.slice(0, 5).join('；') + (dbErrors.length > 5 ? ` …等共 ${dbErrors.length} 個` : ''));
     if(messages.length) showSingleError(messages.join('\n'));
+    scheduleInlineUsageRefresh();
   }
 
   slot.addEventListener('click', () => input.click());
@@ -889,6 +890,7 @@
       if(res.dbDeleteError) showSingleError('已從瀏覽器移除，但資料庫刪除失敗：' + res.dbDeleteError);
       else clearSingleError();
     } catch(err){ showSingleError('移除檔案時發生錯誤：' + err.message); }
+    scheduleInlineUsageRefresh();
   }
 
   const JSON_PREVIEW_LIMIT = 500;
@@ -1151,29 +1153,11 @@
     btn.textContent = original;
     if(dbErrors.length) showSingleError(`${dbErrors.length} 個檔案同步失敗：\n` + dbErrors.join('\n'));
     else clearSingleError();
+    scheduleInlineUsageRefresh();
   }
 
   document.getElementById('syncAllBtn').addEventListener('click', syncAllUnsyncedFiles);
 
-  (async function init(){
-    document.getElementById('filesList').innerHTML = '<div class="files-empty">正在讀取先前的紀錄與資料庫…</div>';
-    let connected = false;
-    try{
-      const res = await workerCall({ type:'init' });
-      fileMeta = res.files;
-      cachedColumns = res.columns;
-      refreshCompareFieldOptions();
-      refreshMainSlotDisplay();
-      checkReady();
-      renderFilesList();
-      connected = !!res.connectionOk;
-      setStatusBar(connected ? 'ok' : 'bad', connected ? '資料庫連線成功' : '資料庫連線失敗');
-    } catch(err){
-      showSingleError('初始化背景執行緒失敗，請確認瀏覽器支援 Web Worker：' + err.message);
-      renderFilesList();
-    }
-    if(connected) syncAllUnsyncedFiles();
-  })();
   // ================= 3-10 資料庫用量小視窗 =================
   // 額度：這裡填的是 Supabase 免費方案的預設值（資料庫 500 MB、Storage 1 GB）。
   // 如果你的專案是付費方案，請改成自己方案的額度，進度條的百分比才會正確。
@@ -1206,7 +1190,6 @@
         <div class="usage-track"><div class="usage-fill ${cls}" style="width:${pct}%"></div></div>
         ${note ? `<div class="usage-note">${escapeHtml(note)}</div>` : ''}
       </div>`;
-
   }
 
   function renderUsage(d){
@@ -1239,7 +1222,6 @@
   // 狀態列上直接顯示「資料庫已使用 多少 / 額度」，不用點開視窗
   const usageInline = document.getElementById('usageInline');
   let usageInlineTimer = null;
-
   function paintInlineUsage(d){
     const used = Number(d.db_bytes) || 0;
     const pct = USAGE_LIMITS.dbBytes > 0 ? (used / USAGE_LIMITS.dbBytes) * 100 : 0;
@@ -1272,7 +1254,6 @@
       paintInlineUsage(data);
     } catch(err){
       usageBody.innerHTML = `<div class="usage-msg err">讀取用量失敗：${escapeHtml(err.message)}</div>
-
         <div class="usage-note">請確認：1) 已在 Supabase 執行建立 get_db_usage 函式的 SQL；2) 後端已部署 api/db-usage.js。</div>`;
     } finally {
       usageRefreshBtn.disabled = false;
@@ -1290,3 +1271,24 @@
   usageRefreshBtn.addEventListener('click', loadUsage);
   usageOverlay.addEventListener('click', (e) => { if(e.target === usageOverlay) closeUsageModal(); });
   document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && usageOverlay.classList.contains('show')) closeUsageModal(); });
+
+  (async function init(){
+    document.getElementById('filesList').innerHTML = '<div class="files-empty">正在讀取先前的紀錄與資料庫…</div>';
+    let connected = false;
+    try{
+      const res = await workerCall({ type:'init' });
+      fileMeta = res.files;
+      cachedColumns = res.columns;
+      refreshCompareFieldOptions();
+      refreshMainSlotDisplay();
+      checkReady();
+      renderFilesList();
+      connected = !!res.connectionOk;
+      setStatusBar(connected ? 'ok' : 'bad', connected ? '資料庫連線成功' : '資料庫連線失敗');
+    } catch(err){
+      showSingleError('初始化背景執行緒失敗，請確認瀏覽器支援 Web Worker：' + err.message);
+      renderFilesList();
+    }
+    refreshInlineUsage();
+    if(connected) syncAllUnsyncedFiles();
+  })();
