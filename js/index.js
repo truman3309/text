@@ -777,6 +777,8 @@
       } catch(err){
         errors.push(`${file.name}：${err.message}`);
       }
+      if(messages.length) showSingleError(messages.join('\n'));
+        scheduleInlineUsageRefresh();
     }
 
     refreshCompareFieldOptions();
