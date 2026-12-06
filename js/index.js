@@ -1174,3 +1174,119 @@
     }
     if(connected) syncAllUnsyncedFiles();
   })();
+  // ================= 3-10 資料庫用量小視窗 =================
+  // 額度：這裡填的是 Supabase 免費方案的預設值（資料庫 500 MB、Storage 1 GB）。
+  // 如果你的專案是付費方案，請改成自己方案的額度，進度條的百分比才會正確。
+  const USAGE_LIMITS = {
+    dbBytes: 500 * 1024 * 1024,
+    storageBytes: 1024 * 1024 * 1024,
+  };
+
+  const usageOverlay = document.getElementById('usageModalOverlay');
+  const usageBody = document.getElementById('usageBody');
+  const usageMeta = document.getElementById('usageModalMeta');
+  const usageRefreshBtn = document.getElementById('usageRefresh');
+
+  function formatBytes(n){
+    n = Number(n) || 0;
+    if(n < 1024) return n + ' B';
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let i = -1;
+    do { n /= 1024; i++; } while(n >= 1024 && i < units.length - 1);
+    return n.toFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2) + ' ' + units[i];
+  }
+
+  function usageBarHtml(title, used, limit, note){
+    const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+    const cls = pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : '';
+    const pctText = pct > 0 && pct < 0.1 ? '< 0.1' : pct.toFixed(1);
+    return `
+      <div class="usage-row">
+        <div class="usage-row-head"><b>${escapeHtml(title)}</b><span class="usage-row-value">${formatBytes(used)} / ${formatBytes(limit)}（${pctText}%）</span></div>
+        <div class="usage-track"><div class="usage-fill ${cls}" style="width:${pct}%"></div></div>
+        ${note ? `<div class="usage-note">${escapeHtml(note)}</div>` : ''}
+      </div>`;
+
+  }
+
+  function renderUsage(d){
+    const dbBytes = Number(d.db_bytes) || 0;
+    const storageBytes = Number(d.storage_bytes) || 0;
+    usageBody.innerHTML =
+      usageBarHtml('資料庫空間', dbBytes, USAGE_LIMITS.dbBytes, '整個 Supabase 資料庫的大小（含索引與系統資料表）') +
+      usageBarHtml('檔案儲存空間（Storage）', storageBytes, USAGE_LIMITS.storageBytes, '上傳時一併保存的原始 Excel 檔') +
+      `<table class="usage-detail">
+        <tr><td>出貨資料列表（shipment_records）</td><td>${formatBytes(d.records_bytes)}</td></tr>
+        <tr><td>檔案清單表（shipment_files）</td><td>${formatBytes(d.files_bytes)}</td></tr>
+        <tr><td>資料列數</td><td>${Number(d.records_count || 0).toLocaleString()} 列</td></tr>
+        <tr><td>檔案數</td><td>${Number(d.files_count || 0).toLocaleString()} 個</td></tr>
+      </table>`;
+    usageMeta.textContent = '更新時間：' + new Date().toLocaleString('zh-TW', { hour12: false });
+  }
+
+  async function fetchUsage(){
+    const res = await fetch(location.origin + '/api/db-usage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const out = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(out.error || ('HTTP ' + res.status));
+    if(!out.data) throw new Error('後端沒有回傳用量資料');
+    return out.data;
+  }
+
+  // 狀態列上直接顯示「資料庫已使用 多少 / 額度」，不用點開視窗
+  const usageInline = document.getElementById('usageInline');
+  let usageInlineTimer = null;
+
+  function paintInlineUsage(d){
+    const used = Number(d.db_bytes) || 0;
+    const pct = USAGE_LIMITS.dbBytes > 0 ? (used / USAGE_LIMITS.dbBytes) * 100 : 0;
+    usageInline.textContent = `資料庫已使用：${formatBytes(used)} / ${formatBytes(USAGE_LIMITS.dbBytes)}（${pct > 0 && pct < 0.1 ? '< 0.1' : pct.toFixed(1)}%）`;
+    usageInline.className = 'usage-inline' + (pct >= 90 ? ' bad' : pct >= 70 ? ' warn' : '');
+    usageInline.title = '點右邊「明細」看詳細內容';
+  }
+  async function refreshInlineUsage(){
+    try{
+      paintInlineUsage(await fetchUsage());
+    } catch(err){
+      usageInline.textContent = '資料庫已使用：讀取失敗';
+      usageInline.className = 'usage-inline bad';
+      usageInline.title = err.message;
+    }
+  }
+  // 上傳、刪除、同步之後會呼叫；短時間連續呼叫只會查一次
+  function scheduleInlineUsageRefresh(){
+    clearTimeout(usageInlineTimer);
+    usageInlineTimer = setTimeout(refreshInlineUsage, 1500);
+  }
+
+  async function loadUsage(){
+    usageRefreshBtn.disabled = true;
+    usageBody.innerHTML = '<div class="usage-msg">讀取中…</div>';
+    usageMeta.textContent = '';
+    try{
+      const data = await fetchUsage();
+      renderUsage(data);
+      paintInlineUsage(data);
+    } catch(err){
+      usageBody.innerHTML = `<div class="usage-msg err">讀取用量失敗：${escapeHtml(err.message)}</div>
+
+        <div class="usage-note">請確認：1) 已在 Supabase 執行建立 get_db_usage 函式的 SQL；2) 後端已部署 api/db-usage.js。</div>`;
+    } finally {
+      usageRefreshBtn.disabled = false;
+    }
+  }
+
+  function openUsageModal(){
+    usageOverlay.classList.add('show');
+    loadUsage();
+  }
+  function closeUsageModal(){ usageOverlay.classList.remove('show'); }
+
+  document.getElementById('usageBtn').addEventListener('click', openUsageModal);
+  document.getElementById('usageModalClose').addEventListener('click', closeUsageModal);
+  usageRefreshBtn.addEventListener('click', loadUsage);
+  usageOverlay.addEventListener('click', (e) => { if(e.target === usageOverlay) closeUsageModal(); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && usageOverlay.classList.contains('show')) closeUsageModal(); });
