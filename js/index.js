@@ -891,6 +891,7 @@
       if(res.dbDeleteError) showSingleError('已從瀏覽器移除，但資料庫刪除失敗：' + res.dbDeleteError);
       else clearSingleError();
     } catch(err){ showSingleError('移除檔案時發生錯誤：' + err.message); }
+    scheduleInlineUsageRefresh();
   }
 
   const JSON_PREVIEW_LIMIT = 500;
@@ -1153,6 +1154,7 @@
     btn.textContent = original;
     if(dbErrors.length) showSingleError(`${dbErrors.length} 個檔案同步失敗：\n` + dbErrors.join('\n'));
     else clearSingleError();
+    scheduleInlineUsageRefresh();
   }
 
   document.getElementById('syncAllBtn').addEventListener('click', syncAllUnsyncedFiles);
@@ -1174,6 +1176,7 @@
       showSingleError('初始化背景執行緒失敗，請確認瀏覽器支援 Web Worker：' + err.message);
       renderFilesList();
     }
+    refreshInlineUsage();
     if(connected) syncAllUnsyncedFiles();
   })();
   // ================= 3-10 資料庫用量小視窗 =================
