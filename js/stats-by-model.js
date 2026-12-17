@@ -87,7 +87,7 @@
       fullData = counts;
       setStatusBar('ok', '資料庫連線成功');
       maxQty = fullData.length ? fullData[0][1] : 0;
-      const totalQty = fullData.reduce((sum, [, qty]) => sum + qty, 0);
+      const tableTotal = fullData.reduce((sum, [, qty]) => sum + qty, 0);
       updateSummary(fullData, declaredTotal, tableTotal);
       renderList(fullData);
     } catch(err){
