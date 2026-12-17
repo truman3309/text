@@ -34,6 +34,19 @@
     const data = await dbCall('modelCounts');
     return data.map(r => [r.model, r.qty]);
   }
+  // 資料庫登記的總列數，等同 select sum(row_count) from shipment_files
+  async function fetchDeclaredTotal(){
+    const PAGE_SIZE = 1000;
+    let total = 0;
+    let offset = 0;
+    while(true){
+      const data = await dbCall('listFiles', { fields: 'stats', limit: PAGE_SIZE, offset });
+      total += data.reduce((s, f) => s + (Number(f.row_count) || 0), 0);
+      if(data.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
+    }
+    return total;
+  }
 
   let fullData = []; 
   let maxQty = 0;
@@ -58,7 +71,7 @@
   function updateSummary(list, totalQty){
     document.getElementById('summaryRow').style.display = 'flex';
     document.getElementById('statModelCount').textContent = list.length;
-    document.getElementById('statTotalQty').innerHTML = totalQty.toLocaleString() + ' <span>台</span>';
+    document.getElementById('statTotalQty').innerHTML = declaredTotal.toLocaleString() + ' <span>台</span>';
   }
 
   async function loadData(){
@@ -70,11 +83,12 @@
     setStatusBar('pending', '資料庫連線：讀取中…');
 
     try{
-      fullData = await fetchModelCounts();
+      const [counts, declaredTotal] = await Promise.all([fetchModelCounts(), fetchDeclaredTotal()]);
+      fullData = counts;
       setStatusBar('ok', '資料庫連線成功');
       maxQty = fullData.length ? fullData[0][1] : 0;
       const totalQty = fullData.reduce((sum, [, qty]) => sum + qty, 0);
-      updateSummary(fullData, totalQty);
+      updateSummary(fullData, declaredTotal, tableTotal);
       renderList(fullData);
     } catch(err){
       setStatusBar('bad', '資料庫連線失敗：' + err.message);
