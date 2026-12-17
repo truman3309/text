@@ -374,10 +374,9 @@
     }
     
     async function fetchRemoteFileRows(dbFileId){
-      try{
-        const data = await dbCall('getFileRows', { fileId: dbFileId });
-        return data.map(r => csvRowToDisplayRow(r.full_row));
-      } catch(err){ return []; }
+       const data = await dbCall('getFileRows', { fileId: dbFileId });
+      return data.map(r => csvRowToDisplayRow(r.full_row));
+      
     }
 
   
