@@ -1067,14 +1067,14 @@
     try{
       const res = await workerCall({ type:'compare', compareCols, compareMode, ignoreCase, ignoreSpace });
       const { flat, groupCount, totalRows, fileCount, cols } = res;
-
+      const declaredTotal = fileMeta.reduce((sum, f) => sum + f.rowCount, 0);
       const distinctRows = new Set(flat.map(item => item.row));
       const distinctCount = distinctRows.size;
       const pct = totalRows ? Math.round((distinctCount/totalRows)*100) : 0;
       const modeLabel = { horizontal:'橫排比對', vertical:'直排比對', both:'橫排＋直排' }[compareMode];
       setGauge(distinctCount + ' <span>筆列有重複</span>', pct, `
         <div class="stat">涵蓋檔案 <b>${fileCount}</b> 個</div>
-        <div class="stat">總列數 <b>${declaredTotal,totalRows}</b></div>
+        <div class="stat">總列數 <b>${declaredTotal}</b></div>${totalRows !== declaredTotal ? `<div class="stat" style="color:#d6453d">實際載入比對 <b>${totalRows}</b></div>` : ''}
         <div class="stat">比對方向 <b>${modeLabel}</b></div>
         <div class="stat">重複值組數 <b>${groupCount}</b></div>
         <div class="stat">重複列比例 <b>${pct}%</b></div>`);
