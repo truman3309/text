@@ -954,7 +954,7 @@
   function setGauge(countHtml, pct, statHtml){
     document.getElementById('gaugeCount').innerHTML = countHtml;
     document.getElementById('gaugeFill').style.width = pct + '%';
-    document.getElementById('statRow').innerHTML = countHtml;  //statHtml
+    document.getElementById('statRow').innerHTML = statHtml;  
   }
 
   function paintTable(headHtml, list){
