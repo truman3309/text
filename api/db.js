@@ -106,11 +106,29 @@ const OPS = {
     return rest('GET', `shipment_files?select=${select}&order=uploaded_at.asc&limit=${limit}&offset=${offset}`);
   },
 
-  // 單一檔案的所有資料列（只回 row_index + full_row）
-  async getFileRows(p){
+  // 單一檔案的所有資料列（只回 row_index + full_row）原始
+  /*async getFileRows(p){
     const id = checkId(p.fileId, 'fileId');
     return rest('GET', `shipment_records?file_id=eq.${enc(id)}&select=row_index,full_row&order=row_index.asc&limit=100000`);
-  },
+  },*/
+  async function getFileRows(fileId) {
+  const PAGE = 1000;
+  let from = 0, all = [];
+  while (true) {
+    const { data, error } = await supabase
+      .from('file_rows')
+      .select('*')
+      .eq('file_id', fileId)
+      .order('row_index', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    all = all.concat(data);
+    if (data.length < PAGE) break;
+    from += PAGE;
+  }
+  return all;
+}
+  
 
   // 新增檔案主檔
   async createFile(p){
