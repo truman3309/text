@@ -1074,7 +1074,7 @@
       const modeLabel = { horizontal:'橫排比對', vertical:'直排比對', both:'橫排＋直排' }[compareMode];
       setGauge(distinctCount + ' <span>筆列有重複</span>', pct, `
         <div class="stat">涵蓋檔案 <b>${fileCount}</b> 個</div>
-        <div class="stat">總列數 <b>${declaredTotal}</b></div>
+        <div class="stat">總列數 <b>${declaredTotal,totalRows}</b></div>
         <div class="stat">比對方向 <b>${modeLabel}</b></div>
         <div class="stat">重複值組數 <b>${groupCount}</b></div>
         <div class="stat">重複列比例 <b>${pct}%</b></div>`);
