@@ -71,7 +71,11 @@
   function updateSummary(list, totalQty){
     document.getElementById('summaryRow').style.display = 'flex';
     document.getElementById('statModelCount').textContent = list.length;
-    document.getElementById('statTotalQty').innerHTML = declaredTotal.toLocaleString() + ' <span>台</span>';
+    const diff = declaredTotal - tableTotal;
+    const note = diff !== 0
+      ? ` <span style="font-size:12px;opacity:.7;font-weight:400;" title="各機種數量加總為 ${tableTotal.toLocaleString()} 台，與總出貨量相差 ${diff.toLocaleString()} 台">（機種表加總 ${tableTotal.toLocaleString()}）</span>`
+      : '';
+    document.getElementById('statTotalQty').innerHTML = declaredTotal.toLocaleString() + ' <span>台</span>' + note;
   }
 
   async function loadData(){
