@@ -68,7 +68,7 @@
     }).join('') + '</div>';
   }
 
-  function updateSummary(list, totalQty){
+  function updateSummary(list, declaredTotal, tableTotal){
     document.getElementById('summaryRow').style.display = 'flex';
     document.getElementById('statModelCount').textContent = list.length;
     const diff = declaredTotal - tableTotal;
