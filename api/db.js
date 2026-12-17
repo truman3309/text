@@ -107,9 +107,24 @@ const OPS = {
   },
 
   // 單一檔案的所有資料列（只回 row_index + full_row）原始
-  async getFileRows(p){
+  /*async getFileRows(p){
     const id = checkId(p.fileId, 'fileId');
     return rest('GET', `shipment_records?file_id=eq.${enc(id)}&select=row_index,full_row&order=row_index.asc&limit=100000`);
+  },*/
+    // 單一檔案的所有資料列（只回 row_index + full_row）
+  // Supabase 單次最多回傳 1000 列，所以分頁讀到讀完為止
+  async getFileRows(p){
+    const id = checkId(p.fileId, 'fileId');
+    const PAGE = 1000;
+    const all = [];
+    for(let offset = 0; offset < 1000000; offset += PAGE){
+      const page = await rest('GET',
+        `shipment_records?file_id=eq.${enc(id)}&select=row_index,full_row&order=row_index.asc&limit=${PAGE}&offset=${offset}`);
+      const rows = page || [];
+      all.push(...rows);
+      if(rows.length < PAGE) break;
+    }
+    return all;
   },
  
   
