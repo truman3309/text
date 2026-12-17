@@ -105,12 +105,6 @@ const OPS = {
       : 'id,source_file_name,sheet_name,model,row_count,uploaded_at,storage_path';
     return rest('GET', `shipment_files?select=${select}&order=uploaded_at.asc&limit=${limit}&offset=${offset}`);
   },
-
-  // 單一檔案的所有資料列（只回 row_index + full_row）原始
-  /*async getFileRows(p){
-    const id = checkId(p.fileId, 'fileId');
-    return rest('GET', `shipment_records?file_id=eq.${enc(id)}&select=row_index,full_row&order=row_index.asc&limit=100000`);
-  },*/
     // 單一檔案的所有資料列（只回 row_index + full_row）
   // Supabase 單次最多回傳 1000 列，所以分頁讀到讀完為止
   async getFileRows(p){
