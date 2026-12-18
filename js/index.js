@@ -776,8 +776,8 @@
       } catch(err){
         errors.push(`${file.name}：${err.message}`);
       }
-      if(messages.length) showSingleError(messages.join('\n'));
-        scheduleInlineUsageRefresh();
+      //if(messages.length) showSingleError(messages.join('\n'));
+        //scheduleInlineUsageRefresh();
     }
 
     refreshCompareFieldOptions();
@@ -791,7 +791,9 @@
     if(errors.length) messages.push(`${errors.length} 個檔案解析失敗：` + errors.slice(0, 5).join('；') + (errors.length > 5 ? ` …等共 ${errors.length} 個` : ''));
     if(dbErrors.length) messages.push(`${dbErrors.length} 個檔案存進資料庫失敗：` + dbErrors.slice(0, 5).join('；') + (dbErrors.length > 5 ? ` …等共 ${dbErrors.length} 個` : ''));
     if(messages.length) showSingleError(messages.join('\n'));
+    scheduleInlineUsageRefresh();
   }
+  
 
   slot.addEventListener('click', () => input.click());
   slot.addEventListener('keydown', (e) => { if(e.key==='Enter'||e.key===' ') input.click(); });
